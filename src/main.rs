@@ -7,10 +7,10 @@ mod middleware;
 
 use axum::{middleware as axum_middleware, Router};
 use dotenvy::dotenv;
+use std::net::SocketAddr;
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
-use std::env;
-use tokio::net::TcpListener;
+
 use app_state::AppState;
 use config::database::connect_database;
 use middleware::{
@@ -51,18 +51,13 @@ async fn main() {
         .layer(CorsLayer::permissive())
         .with_state(state);
 
-    let port = env::var("PORT")
-        .unwrap_or_else(|_| "3000".to_string());
-
-    let addr = format!("0.0.0.0:{}", port);
-
-    let listener = TcpListener::bind(&addr)
-        .await
-        .unwrap();
+    let addr: SocketAddr = std::env::var("SERVER_ADDR")
+        .unwrap_or_else(|_| "127.0.0.1:3000".to_string())
+        .parse()
+        .expect("Invalid SERVER_ADDR");
 
     println!("DarkBee backend running at http://{}", addr);
 
-    axum::serve(listener, app)
-        .await
-        .unwrap();
+    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
+    axum::serve(listener, app).await.unwrap();
 }
