@@ -8,6 +8,7 @@ mod middleware;
 use axum::{middleware as axum_middleware, Router};
 use dotenvy::dotenv;
 use std::net::SocketAddr;
+use axum::routing::get;
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 
@@ -39,6 +40,8 @@ async fn main() {
         .layer(axum_middleware::from_fn(admin_only));
 
     let app = Router::new()
+        .route("/", get(|| async { "DarkBee API is running!" }))
+        .route("/health", get(|| async { "OK" }))
         .nest("/auth", auth::handler::public_routes())
         .nest(
             "/auth/admin",
